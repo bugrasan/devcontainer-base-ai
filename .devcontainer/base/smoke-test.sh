@@ -54,6 +54,10 @@ command -v pyright-langserver || exit 1
 echo "✓ pyright-langserver found"
 command -v shfmt || exit 1
 echo "✓ shfmt found"
+command -v socat || exit 1
+echo "✓ socat found"
+yq --version
+git subrepo version
 for bin in "${LSP_BINARIES[@]}"; do
     command -v "${bin}" || exit 1
     echo "✓ ${bin} found"
@@ -66,6 +70,16 @@ command -v claude || exit 1
 echo "✓ claude found"
 claude --version
 
+for id in "${COPILOT_SERVERS[@]}"; do
+    manifest="/usr/local/share/base-ai-lsp/plugins/${id}-lsp/.github/plugin/plugin.json"
+    jq -e --arg id "${id}" --slurpfile plugin "${manifest}" \
+        '.lspServers[$id] == $plugin[0].lspServers[$id] and .lspServers[$id] != null' \
+        "$HOME/.copilot/lsp-config.json" >/dev/null || {
+            echo "✗ copilot user config missing or mismatched: ${id}"
+            exit 1
+        }
+done
+echo "✓ copilot user LSP config matches the plugins"
 miss="$(copilot lsp list --json | jq -r '.[].id' \
     | missing "${COPILOT_SERVERS[@]}")"
 if [ -n "${miss}" ]; then

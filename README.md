@@ -15,6 +15,11 @@ It ships Node, Python, AI coding agents, language servers, and common CLI tools.
 
 ## Usage
 
+The Dockerfiles include `socat`, Debian's `yq` (the jq-based YAML processor),
+and `git-subrepo`.
+The base image configures Copilot CLI language servers via plugins and
+`~/.copilot/lsp-config.json`.
+
 The Template needs `~/.ssh/id_ed25519.pub` on the host.
 The Template and the root config set `TZ=Europe/Zurich` and auto-approve VS Code agent tool calls and terminal commands.
 

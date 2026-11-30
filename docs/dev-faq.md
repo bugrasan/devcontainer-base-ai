@@ -117,6 +117,19 @@ Python is the exception: Claude Code gets pyright from the official marketplace,
 To turn off Python for Claude Code, run `claude plugin disable pyright-lsp@claude-plugins-official --scope project`.
 The same applies to jdtls once you enable it: use `jdtls-lsp@claude-plugins-official`.
 
+## How is Copilot CLI's LSP configured?
+
+The base image installs the `base-ai-lsp` plugins and writes matching server
+definitions to `~/.copilot/lsp-config.json`. Run `copilot lsp list` in the
+project folder to see the effective servers, including project overrides. If
+the expected servers are absent, check `copilot plugin list` and ensure the
+container uses the current base image. A custom `COPILOT_HOME` or a home
+directory mount can hide the image's configuration.
+Plugin definitions take precedence over user-configured servers of the same
+name; project definitions take precedence over both.
+Disabling a plugin alone does not disable its matching user-configured
+server; use the project override described above to disable that server.
+
 ## Why does VS Code need extensions for languages the agents already cover?
 
 VS Code doesn't read the Claude Code or Copilot CLI plugins.

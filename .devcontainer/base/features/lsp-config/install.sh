@@ -19,7 +19,7 @@ TARGET_HOME="${_REMOTE_USER_HOME:-/root}"
 MARKETPLACE="base-ai-lsp"
 MARKETPLACE_DIR="${BASE_AI_LSP_DIR:-/usr/local/share/${MARKETPLACE}}"
 # Plugin version: keep in sync with this Feature's version.
-PLUGIN_VERSION="2.0.0"
+PLUGIN_VERSION="2.0.1"
 AUTHOR="devcontainer-base-ai"
 
 # One row per language server; each row becomes the plugin "<id>-lsp".
@@ -108,9 +108,9 @@ require_cli() {
 # Claude Code reads .claude-plugin/plugin.json ("extensionToLanguage",
 # strict schema); Copilot CLI prefers .github/plugin/plugin.json and
 # requires "fileExtensions". Neither accepts the other's key.
-# Sets PLUGINS, a JSON list of {name, agents, description}; the installs
-# below pick from it.
+# Sets PLUGINS for installation and COPILOT_SERVERS for the user config.
 PLUGINS='[]'
+COPILOT_SERVERS='{}'
 generate_marketplace() {
     local row id agents cmd args exts name dir ext_map args_json desc target
     rm -rf "${MARKETPLACE_DIR}"
@@ -141,6 +141,11 @@ generate_marketplace() {
                 > "${dir}/$([ "${target}" = claude ] \
                     && echo .claude-plugin || echo .github/plugin)/plugin.json"
         done
+        if [ "${agents}" = "all" ] || [ "${agents}" = "copilot" ]; then
+            COPILOT_SERVERS="$(jq -c --slurpfile manifest \
+                "${dir}/.github/plugin/plugin.json" \
+                '. + $manifest[0].lspServers' <<< "${COPILOT_SERVERS}")"
+        fi
         PLUGINS="$(jq -c --arg name "${name}" --arg agents "${agents}" \
             --arg desc "${desc}" \
             '. + [{name: $name, agents: $agents, description: $desc}]' \
@@ -205,6 +210,25 @@ if [ "${COPILOT_LSP_PLUGINS}" = "true" ]; then
     for plugin in $(plugins_for copilot); do
         run_as_user "copilot plugin install '${plugin}@${MARKETPLACE}'"
     done
+    # Keep existing user settings and server overrides while filling in the
+    # image's defaults. Write through an existing symlink if present.
+    (
+        config="${TARGET_HOME}/.copilot/lsp-config.json"
+        tmp="$(mktemp "${TARGET_HOME}/.copilot/.lsp-config.XXXXXX")"
+        trap 'rm -f "${tmp}"' EXIT
+        if [ -f "${config}" ]; then
+            jq --argjson servers "${COPILOT_SERVERS}" \
+                '.lspServers = ($servers + (.lspServers // {}))' \
+                "${config}" > "${tmp}"
+        else
+            jq -n --argjson servers "${COPILOT_SERVERS}" \
+                '{lspServers: $servers}' > "${tmp}"
+        fi
+        cat "${tmp}" > "${config}"
+        if [ "$(id -u)" = 0 ]; then
+            chown "${TARGET_USER}" "${config}"
+        fi
+    )
     # Drop what the first run left behind: build logs, the ~280M unpacked
     # runtime (unpacked again on first use), and device IDs, which must be
     # unique per container.
