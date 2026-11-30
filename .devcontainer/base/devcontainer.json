@@ -69,7 +69,8 @@
 		// Local Feature (./features/lsp-config) - bakes the local plugin marketplace
 		// 'base-ai-lsp' (/usr/local/share/base-ai-lsp, one plugin per language
 		// server), installs it for Copilot CLI and Claude Code at user scope, and
-		// writes ~/.claude/CLAUDE.md (Claude Code bias). installsAfter claude-code/
+		// writes ~/.copilot/lsp-config.json and ~/.claude/CLAUDE.md (Claude Code bias).
+		// installsAfter claude-code/
 		// copilot-cli/node, since it runs both CLIs. ENABLE_LSP_TOOL and Claude's
 		// pyright plugin come from the 'claude-code' Feature below.
 		"./features/lsp-config": {},

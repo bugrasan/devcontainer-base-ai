@@ -45,7 +45,8 @@ After you update the template, run `docker pull ghcr.io/bugrasan/devcontainer-ba
 
 ## LSP code intelligence
 
-`ENABLE_LSP_TOOL=1` is set, so AI agents use language servers (go-to-definition, find-references, hover, diagnostics) instead of grep/read.
+`ENABLE_LSP_TOOL=1` enables Claude Code's LSP tool; Copilot CLI gets its servers through plugins and `~/.copilot/lsp-config.json`.
+Agents can use language servers for go-to-definition, find-references, hover, and diagnostics.
 The `:base` image ships these servers:
 
 | Server ID | Command | File extensions |
@@ -88,6 +89,10 @@ Each plugin holds two manifests: `.claude-plugin/plugin.json` for Claude Code an
 Copilot CLI loads the plugins from that folder; Claude Code copies them to `~/.claude/plugins/cache`.
 No third-party marketplace is involved.
 Run `copilot lsp list` or `claude plugin list` to see them.
+The Copilot user config is generated from the same server definitions as the plugins.
+Check `copilot lsp list` in the project for the effective servers, including project overrides.
+Plugin definitions override user-configured servers of the same name; project definitions override both.
+Disabling a plugin alone does not disable the matching user-configured server.
 
 - A bind mount of a host `~/.claude` (commented out in `mounts`) hides the plugins baked into the image's `~/.claude`.
   To get them back, run `claude plugin marketplace add /usr/local/share/base-ai-lsp --scope user`, then `claude plugin install <id>-lsp@base-ai-lsp --scope user` for each server; this writes to the mounted host folder.

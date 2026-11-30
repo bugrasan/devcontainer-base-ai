@@ -2,13 +2,13 @@
     // https://containers.dev/implementors/features/
     "name": "lsp-config",
     "id": "lsp-config",
-    "version": "2.0.0",
-    "description": "Bakes agent LSP config: a self-owned local plugin marketplace 'base-ai-lsp' at /usr/local/share/base-ai-lsp (one plugin per language server), installed at user scope for the GitHub Copilot CLI and Claude Code, plus a short ~/.claude/CLAUDE.md bias toward LSP over grep/read for Claude Code. The language-server binaries must be provided separately (this image installs them via the npm-packages and lsp-servers Features).",
+    "version": "2.0.1",
+    "description": "Bakes agent LSP config: a self-owned local plugin marketplace 'base-ai-lsp' at /usr/local/share/base-ai-lsp (one plugin per language server), installed at user scope for the GitHub Copilot CLI and Claude Code, plus ~/.copilot/lsp-config.json and a short ~/.claude/CLAUDE.md bias toward LSP over grep/read for Claude Code. The language-server binaries must be provided separately (this image installs them via the npm-packages and lsp-servers Features).",
     "options": {
         "copilotLspPlugins": {
             "type": "boolean",
             "default": true,
-            "description": "Register the base-ai-lsp marketplace with the GitHub Copilot CLI and install every plugin from it (bash, yaml, json, html, css, dockerfile, markdown, toml, pyright, typescript)."
+            "description": "Register the base-ai-lsp marketplace with the GitHub Copilot CLI, install every plugin, and write the corresponding defaults to ~/.copilot/lsp-config.json."
         },
         "claudeLspPlugins": {
             "type": "boolean",

@@ -206,6 +206,19 @@ def manifest_servers(root, rels):
     return {}
 
 
+def copilot_plugin_root(plugin):
+    """Resolve the installed plugin root from Copilot's plugin list."""
+    if plugin.get("rootPath"):
+        return Path(plugin["rootPath"])
+    marketplace = Path(plugin["installedFrom"])
+    manifest = json.loads(
+        (marketplace / ".claude-plugin/marketplace.json").read_text())
+    for entry in manifest["plugins"]:
+        if entry["name"] == plugin["name"] and isinstance(entry["source"], str):
+            return marketplace / entry["source"]
+    raise ValueError("cannot resolve Copilot plugin: " + plugin["name"])
+
+
 def copilot_servers(config):
     """[(id, spec)] from `copilot lsp list --json` (or a file in that
     shape); that output has no command, so it comes from the plugin
@@ -218,11 +231,12 @@ def copilot_servers(config):
         spec = entry if "command" in entry else None
         if spec is None and entry.get("sourcePlugin"):
             if roots is None:
-                roots = {p["name"]: Path(p["rootPath"]) for p in run_json(
+                roots = {p["name"]: p for p in run_json(
                     ["copilot", "plugin", "list", "--json"])
                     if p.get("enabled")}
+            plugin = roots.get(entry["sourcePlugin"])
             spec = manifest_servers(
-                roots.get(entry["sourcePlugin"], Path("/nonexistent")),
+                copilot_plugin_root(plugin) if plugin else Path("/nonexistent"),
                 (".github/plugin/plugin.json", "plugin.json",
                  ".claude-plugin/plugin.json")).get(entry["id"])
         elif spec is None and (home / "lsp-config.json").is_file():

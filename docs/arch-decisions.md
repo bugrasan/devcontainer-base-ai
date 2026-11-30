@@ -12,7 +12,7 @@ Each entry states the decision, the reason, and its consequences.
 - Consequences:
   - each plugin has `.claude-plugin/plugin.json` (Claude Code, `extensionToLanguage`) and `.github/plugin/plugin.json` (Copilot CLI, `fileExtensions`); neither agent accepts the other's key
   - Copilot CLI loads the plugins live from the folder, so the folder must stay in the image
-  - servers are no longer written to `~/.copilot/lsp-config.json`, so each server has one source
+  - Copilot CLI also receives the same server definitions in `~/.copilot/lsp-config.json`, generated from the plugin manifests; existing user overrides are preserved
 
 ## D2 – marksman serves Markdown
 
