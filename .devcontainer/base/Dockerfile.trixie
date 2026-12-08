@@ -15,10 +15,12 @@ RUN apt-get update \
         bats-assert \
         bats-file \
         ca-certificates \
+        cloc \
         curl \
         eza \
         fastfetch \
         fd-find \
+        file \
         fzf \
         git-delta \
         git-subrepo \
@@ -28,6 +30,7 @@ RUN apt-get update \
         lazygit \
         mc \
         pass \
+        python3 \
         ripgrep \
         shellcheck \
         shfmt \
@@ -81,6 +84,11 @@ ENV PATH="/home/${USERNAME}/.local/bin:${PATH}"
 # or LSP config here; that all lives in the Features baked into the :base image.)
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && rm -rf "$HOME/.cache"/* 2>/dev/null || true
+
+# lizard (code complexity) is a Python CLI: install it as a uv tool into
+# ~/.local/bin, on the apt python3 so uv downloads no Python of its own.
+RUN uv tool install --python /usr/bin/python3 --no-python-downloads lizard \
+    && rm -rf "$HOME/.cache"/*
 
 # Install chezmoi and apply the same dotfiles source used in devcontainer.json.
 # RUN sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --one-shot --apply codeberg.org/bugrasan/dotfiles

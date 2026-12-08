@@ -58,6 +58,18 @@ command -v socat || exit 1
 echo "✓ socat found"
 yq --version
 git subrepo version
+# Code-analysis tools: file and cloc from apt, lizard from uv, and scc,
+# hadolint, and actionlint from their Features.
+for bin in file cloc lizard scc hadolint actionlint; do
+    command -v "${bin}" || exit 1
+    echo "✓ ${bin} found"
+done
+file --version
+cloc --version
+lizard --version
+scc --version
+hadolint --version
+actionlint -version
 for bin in "${LSP_BINARIES[@]}"; do
     command -v "${bin}" || exit 1
     echo "✓ ${bin} found"

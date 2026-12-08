@@ -133,6 +133,18 @@
 		// skill is off by default. The herdr-core skill is NOT inert: it matches
 		// sub-agent and background-task work, and outside an hc terminal it asks
 		// the user once per session whether to use hc.
-		"ghcr.io/bugrasan/devcontainers-features/herdr:3": {}
+		"ghcr.io/bugrasan/devcontainers-features/herdr:3": {},
+
+		// Published from https://github.com/bugrasan/devcontainers-features - code
+		// analysis tools, each the latest upstream GitHub release, checked against
+		// upstream's sha256 checksums and installed into /usr/local/bin.
+		// scc: code counter with complexity estimates (static Go binary).
+		"ghcr.io/bugrasan/devcontainers-features/scc:1": {},
+		// hadolint: Dockerfile linter. Upstream's static binary (about 56 MB),
+		// so no Haskell toolchain lands in the image.
+		"ghcr.io/bugrasan/devcontainers-features/hadolint:1": {},
+		// actionlint: GitHub Actions workflow checker (static Go binary). It runs
+		// shellcheck (apt, Dockerfile.mcr-trixie) on 'run:' scripts.
+		"ghcr.io/bugrasan/devcontainers-features/actionlint:1": {}
 	}
 }

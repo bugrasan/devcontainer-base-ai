@@ -7,6 +7,8 @@ No workarounds are in place yet; log each future workaround here, with a link to
 
 - What: every language server tracks the latest release, with no version or checksum pin:
   - `marksman` and `taplo` in `.devcontainer/base/features/lsp-servers/install.sh`
+  - `scc`, `hadolint`, and `actionlint` from the published Features in `.devcontainer/base/devcontainer.json` (they verify checksums, but not a pinned version)
+  - `lizard` in `Dockerfile.trixie` and `Dockerfile.mcr-trixie`
   - the npm packages in `.devcontainer/base/features/npm-packages` (`bash-language-server`, `yaml-language-server`, `vscode-langservers-extracted`, `dockerfile-language-server-nodejs`, and the existing ones)
 - Risk: a new release can break the weekly rebuild, or change behavior without a code change
 - Fix: pin versions and checksums; search for `TODO(pin)`

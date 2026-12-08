@@ -59,6 +59,22 @@ Each entry states the decision, the reason, and its consequences.
   - the smoke test fails if `typescript-lsp@claude-plugins-official` is enabled
   - `lsp-check.py` starts every server both agents configure, so a broken command fails the smoke test
 
+## D12 – Code-analysis tools: apt, uv, and published Features
+
+- Decision:
+  - `file` and `cloc` come from Debian trixie's apt repositories
+  - `lizard` is a uv tool on the apt `python3` (`--no-python-downloads`)
+  - `scc`, `hadolint`, and `actionlint` come from one published Feature each in `bugrasan/devcontainers-features`, tracking the latest release
+- Why:
+  - Debian trixie packages `file` and `cloc` 2.04, but not `scc`, `hadolint`, or `actionlint`
+  - neither `debian:trixie` nor `mcr.microsoft.com/devcontainers/base:trixie` ships `python3`; without it, uv would download its own Python
+  - `hadolint` ships a statically linked release binary, so the image needs no Haskell toolchain; the binary is large (about 56 MB for 2.15.1 on x86_64)
+  - published Features are reusable in other images and tested in that repository's CI
+- Consequences:
+  - each Feature checks its download against upstream's sha256 checksums
+  - the `:base` build needs the Features published on ghcr first
+  - the smoke test checks all six commands
+
 ## Deferred language servers
 
 - Decision: jdtls (Java), terraform-ls, and LemMinx (XML) stay as commented-out code in the `lsp-servers` Feature and as commented-out rows in the `lsp-config` server table
