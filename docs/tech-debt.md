@@ -5,8 +5,9 @@ No workarounds are in place yet; log each future workaround here, with a link to
 
 ## Unpinned downloads (`TODO(pin)`)
 
-- What: every language server tracks the latest release, with no version or checksum pin:
+- What: every language server and code-analysis tool tracks the latest release, with no version pin; only `uv` (through its official installer) and the `scc`, `hadolint`, and `actionlint` Features verify checksums:
   - `marksman` and `taplo` in `.devcontainer/base/features/lsp-servers/install.sh`
+  - `uv`, `scc`, `hadolint`, `actionlint`, and `lizard` from the published Features in `.devcontainer/base/devcontainer.json`
   - the npm packages in `.devcontainer/base/features/npm-packages` (`bash-language-server`, `yaml-language-server`, `vscode-langservers-extracted`, `dockerfile-language-server-nodejs`, and the existing ones)
 - Risk: a new release can break the weekly rebuild, or change behavior without a code change
 - Fix: pin versions and checksums; search for `TODO(pin)`

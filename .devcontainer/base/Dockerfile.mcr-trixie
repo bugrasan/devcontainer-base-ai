@@ -15,10 +15,12 @@ RUN apt-get update \
         bats-assert \
         bats-file \
         ca-certificates \
+        cloc \
         curl \
         eza \
         fastfetch \
         fd-find \
+        file \
         fzf \
         git-delta \
         git-subrepo \
@@ -60,10 +62,10 @@ RUN mkdir -p /home/${USERNAME}/.vscode-server/data/User \
 USER ${USERNAME}
 WORKDIR /home/${USERNAME}
 
-# uv (and anything else installed under ~/.local/bin) needs this on PATH for ALL
-# shells, including non-interactive/non-login ones (e.g. `docker run image bash -c`
-# in the smoke-test) - the uv installer only offers to add it to shell rc files,
-# which aren't sourced in that case.
+# Tools installed under ~/.local/bin (uv and uv tools from Features, herdr,
+# lsp-servers) need this on PATH for ALL shells, including non-interactive/
+# non-login ones (e.g. `docker run image bash -c` in the smoke-test) - their
+# installers only offer to add it to shell rc files, which aren't sourced then.
 ENV PATH="/home/${USERNAME}/.local/bin:${PATH}"
 
 # Bake in development tools for faster container startup.
@@ -74,8 +76,9 @@ ENV PATH="/home/${USERNAME}/.local/bin:${PATH}"
 # ~/.copilot + ~/.claude agent config) is intentionally NOT here - it belongs to
 # the agents, so it lives in the 'claude-code' Feature and the local 'lsp-config'
 # Feature (see .devcontainer/base/devcontainer.json), not this OS-level Dockerfile.
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
-    && rm -rf "$HOME/.cache"/* 2>/dev/null || true
+# No Python and no uv here: Python comes from the 'python' Feature, uv from the
+# 'uv' Feature after it, and Python CLI tools (speckit, lizard) from Features
+# after uv - see docs/arch-decisions.md, D13.
 
 # Install chezmoi and apply the same dotfiles source used in devcontainer.json.
 # RUN sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --one-shot --apply codeberg.org/bugrasan/dotfiles
