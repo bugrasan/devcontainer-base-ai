@@ -317,7 +317,7 @@
 
 		//"langchain": "pip install langchain langchain-openai langchain-anthropic langgraph-cli[inmem] && echo '08-langchain' >> ~/devcontainer-post-create.txt",
 
-		// uv is baked into the 'base' image's Dockerfile
+		// uv comes from the 'uv' Feature baked into the 'base' image
 		// "uv": "curl -LsSf https://astral.sh/uv/install.sh | sh && echo '09-uv' >> ~/devcontainer-post-create.txt",
 
 		// git based - codeberg can be replaced w/ gitlab.com or github.com

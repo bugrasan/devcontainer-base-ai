@@ -73,14 +73,14 @@ Each entry states the decision, the reason, and its consequences.
   - the `scc`, `hadolint`, and `actionlint` Features check their download against upstream's sha256 checksums
   - the `:base` build needs the Features published on ghcr first
   - the smoke test checks all six commands
-  - the plain `Dockerfile.trixie` image has `file` and `cloc` only
+  - the plain `Dockerfile.trixie` image has `file` and `cloc` as its only code-analysis tools
 
 ## D13 – Python toolchain comes only from Features, in a fixed order
 
 - Decision:
   - the Dockerfiles install no Python and no uv
   - the order is: the `python` Feature, then the `uv` Feature, then the Features for Python CLI tools (`speckit`, `lizard`)
-  - the `uv` Feature runs upstream's official installer (`astral.sh/uv/install.sh`) for the remote user only, into `~/.local/bin`, without editing shell rc files; it adds no checks of its own
+  - the `uv` Feature runs upstream's official installer (`astral.sh/uv/install.sh`) for the remote user only, into `~/.local/bin`, without editing shell rc files; it adds no checks of its own, because the installer verifies the uv archive against a sha256 embedded in the installer
   - Python CLI tools install with `uv tool install` as the remote user, into `~/.local/bin`
 - Why:
   - the `python` Feature can install Python releases newer than Debian's stock `python3`; an apt `python3` in the Dockerfile would compete with it

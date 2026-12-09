@@ -69,10 +69,9 @@ RUN mkdir -p /home/${USERNAME}/.vscode-server/data/User \
 USER ${USERNAME}
 WORKDIR /home/${USERNAME}
 
-# uv (and anything else installed under ~/.local/bin) needs this on PATH for ALL
-# shells, including non-interactive/non-login ones (e.g. `docker run image bash -c`
-# in the smoke-test) - the uv installer only offers to add it to shell rc files,
-# which aren't sourced in that case.
+# Keeps ~/.local/bin on PATH for ALL shells, including non-interactive/non-login
+# ones, for tools installed there (most installers only offer to edit the
+# shell rc files, which those shells don't source).
 ENV PATH="/home/${USERNAME}/.local/bin:${PATH}"
 
 # Install chezmoi and apply the same dotfiles source used in devcontainer.json.
