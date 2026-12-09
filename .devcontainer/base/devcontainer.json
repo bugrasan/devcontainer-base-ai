@@ -49,6 +49,13 @@
 			"version": "os-provided"
 		},
 
+		// Published from https://github.com/bugrasan/devcontainers-features/tree/main/src/uv
+		// uv with upstream's official installer, for the remote user only
+		// (~/.local/bin, on PATH via Dockerfile.mcr-trixie). installsAfter python;
+		// the uv tools Features (speckit, lizard) install after it. The build needs
+		// astral.sh and releases.astral.sh. See docs/arch-decisions.md, D13.
+		"ghcr.io/bugrasan/devcontainers-features/uv:1": {},
+
 		// https://github.com/devcontainers/features/blob/main/src/github-cli/
 		"ghcr.io/devcontainers/features/github-cli:1": {},
 
@@ -92,10 +99,15 @@
 
 		// Published from https://github.com/bugrasan/devcontainers-features/tree/main/src/speckit
 		// installs the 'specify' CLI (Spec-Driven Development) via uv. Requires Python 3.11+
-		// (the python Feature above) and uv (baked into Dockerfile.mcr-trixie), both
-		// already present, so it neither installs nor depends on them (installsAfter
-		// python only, for cache ordering).
+		// (the python Feature above) and uv (the uv Feature above), both already
+		// present, so it neither installs nor depends on them (installsAfter python
+		// and uv only, for ordering).
 		"ghcr.io/bugrasan/devcontainers-features/speckit:1": {},
+
+		// Published from https://github.com/bugrasan/devcontainers-features/tree/main/src/lizard
+		// lizard (code complexity) as a uv tool in ~/.local/bin, installed after the
+		// python and uv Features above.
+		"ghcr.io/bugrasan/devcontainers-features/lizard:1": {},
 
 		// Published from https://github.com/bugrasan/devcontainers-features - installs
 		// the OpenTelemetry Collector Contrib binary (otelcol-contrib, multi-arch

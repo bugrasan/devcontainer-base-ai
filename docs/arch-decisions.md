@@ -59,21 +59,40 @@ Each entry states the decision, the reason, and its consequences.
   - the smoke test fails if `typescript-lsp@claude-plugins-official` is enabled
   - `lsp-check.py` starts every server both agents configure, so a broken command fails the smoke test
 
-## D12 – Code-analysis tools: apt, uv, and published Features
+## D12 – Code-analysis tools: apt and published Features
 
 - Decision:
-  - `file` and `cloc` come from Debian trixie's apt repositories
-  - `lizard` is a uv tool on the apt `python3` (`--no-python-downloads`)
-  - `scc`, `hadolint`, and `actionlint` come from one published Feature each in `bugrasan/devcontainers-features`, tracking the latest release
+  - `file` and `cloc` come from Debian trixie's apt repositories, in both Dockerfiles
+  - `scc`, `hadolint`, `actionlint`, and `lizard` come from one published Feature each in `bugrasan/devcontainers-features`, tracking the latest release
 - Why:
   - Debian trixie packages `file` and `cloc` 2.04, but not `scc`, `hadolint`, or `actionlint`
-  - neither `debian:trixie` nor `mcr.microsoft.com/devcontainers/base:trixie` ships `python3`; without it, uv would download its own Python
   - `hadolint` ships a statically linked release binary, so the image needs no Haskell toolchain; the binary is large (about 56 MB for 2.15.1 on x86_64)
+  - `lizard` is a Python tool, so it follows D13
   - published Features are reusable in other images and tested in that repository's CI
 - Consequences:
-  - each Feature checks its download against upstream's sha256 checksums
+  - the `scc`, `hadolint`, and `actionlint` Features check their download against upstream's sha256 checksums
   - the `:base` build needs the Features published on ghcr first
   - the smoke test checks all six commands
+  - the plain `Dockerfile.trixie` image has `file` and `cloc` only
+
+## D13 – Python toolchain comes only from Features, in a fixed order
+
+- Decision:
+  - the Dockerfiles install no Python and no uv
+  - the order is: the `python` Feature, then the `uv` Feature, then the Features for Python CLI tools (`speckit`, `lizard`)
+  - the `uv` Feature runs upstream's official installer (`astral.sh/uv/install.sh`) for the remote user only, into `~/.local/bin`, without editing shell rc files; it adds no checks of its own
+  - Python CLI tools install with `uv tool install` as the remote user, into `~/.local/bin`
+- Why:
+  - the `python` Feature can install Python releases newer than Debian's stock `python3`; an apt `python3` in the Dockerfile would compete with it
+  - uv in the Dockerfile is dead weight in an image without the `python` Feature
+  - no official uv Feature exists (checked 2026-12-08 against the containers.dev collection index)
+  - the community uv Features from `devcontainers-extra` and `va-h` skip checksums; the `devcontainers-extra` one also depends on `nanolayer`, and its maintainer announced a scale-down ([devcontainers-extra/features#244](https://github.com/devcontainers-extra/features/issues/244))
+- Consequences:
+  - Features express the order with `installsAfter`, not `dependsOn`: the `uv` Feature refuses a root remote user, so a dependency would break `speckit` and `lizard` on root images that already ship uv
+  - `ENV PATH` in both Dockerfiles keeps `~/.local/bin` on `PATH` for all shells
+  - the build needs `astral.sh` and `releases.astral.sh`
+  - the plain `Dockerfile.trixie` image has no Python, uv, or Python CLI tools
+  - a new Python CLI tool gets its own Feature that installs after the `uv` Feature, not a Dockerfile step
 
 ## Deferred language servers
 
