@@ -22,12 +22,10 @@
 	// **IMPORTANT**: not from microsoft, as such no 'vscode' user added
 	// "image": "quay.io/toolbx/arch-toolbox:latest",
 
-	// Dockerfile.trixie + the Features below, pre-baked and published every
+	// Dockerfile.mcr-trixie + Features, pre-baked and published every
 	// Saturday 06:54 UTC by .github/workflows/publish-base-image.yml
-	// (see .devcontainer/base/devcontainer.json for the build definition).
-	// w/ baked-in features 'common-utils', 'sshd', 'node', 'python', 'github-cli',
-	// 'copilot-cli', 'claude-code', 'pi-dev', 'speckit', 'superfile', 'herdr' and
-	// 'otel-collector-contrib' (autoStart=false - install-only, start it manually)
+	// (see .devcontainer/base/devcontainer.json for the build definition and
+	// the full Feature list). No sshd: the image dropped it.
 	"image": "ghcr.io/bugrasan/devcontainer-base-ai/base:latest",
 
 	// either image or self-build docker image
@@ -48,7 +46,8 @@
 		// 	"username": "vscode"
 		// },
 
-		// sshd is baked into the 'base' image (see .devcontainer/base/devcontainer.json).
+		// sshd is NOT in the 'base' image: its openssh-server pulls in systemd,
+		// which fills the empty /etc/machine-id. Add it here to get SSH access.
 		// https://github.com/devcontainers/features/tree/main/src/sshd
 		// "ghcr.io/devcontainers/features/sshd:1": {},
 
@@ -139,20 +138,19 @@
 	// 		"label": "VNC desktop",
 	// 	}
 	// },
-	// for sshd - the 'sshd-port' postCreateCommand moves sshd to this port
-	"forwardPorts": [${templateOption:sshdPort}],
-	"portsAttributes": {
-		"${templateOption:sshdPort}": {
-			"label": "SSH",
-			"onAutoForward": "notify"
-		}
-	},
+	// for sshd - only with the sshd Feature above, which listens on 2222
+	// "forwardPorts": [2222],
+	// "portsAttributes": {
+	// 	"2222": {
+	// 		"label": "SSH",
+	// 		"onAutoForward": "notify"
+	// 	}
+	// },
 	// Alternative to 'forwardPorts' above: a real Docker port publish
-	// (host:container), so `ssh -p ${templateOption:sshdPort} vscode@localhost`
-	// works even without an active VS Code Dev Containers session (forwardPorts
-	// is a dynamic tunnel that only exists while a session is open). Uncomment
-	// to switch to this instead.
-	// "appPort": ["127.0.0.1:${templateOption:sshdPort}:${templateOption:sshdPort}"],
+	// (host:container), so `ssh -p 2222 vscode@localhost` works even without
+	// an active VS Code Dev Containers session (forwardPorts is a dynamic
+	// tunnel that only exists while a session is open).
+	// "appPort": ["127.0.0.1:2222:2222"],
 
 	// initializeCommand runs on the HOST before the container starts.
 	// Each entry is a string, so it runs through /bin/sh -c. The entries run
@@ -220,7 +218,8 @@
 
 		// !!! SSH keys are sensitive, so they should be read-only and cached for better performance
 		// "source=${localEnv:HOME}/.ssh/id_ed25519,target=/home/vscode/.ssh/id_ed25519,type=bind,readonly,consistency=cached",
-		"source=${localEnv:HOME}/.ssh/id_ed25519.pub,target=/home/vscode/.ssh/id_ed25519.pub,type=bind,readonly,consistency=cached",
+		// public key for sshd's authorized_keys - only with the sshd Feature
+		// "source=${localEnv:HOME}/.ssh/id_ed25519.pub,target=/home/vscode/.ssh/id_ed25519.pub,type=bind,readonly,consistency=cached",
 
 		// Claude Code CLI needs to write to these files, so they cannot be read-only
 		// "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
@@ -248,12 +247,9 @@
 		// uses its own extension servers instead (see 'extensions' below).
 		"ENABLE_LSP_TOOL": "1",
 
-		// SSHD_PORT/START_SSHD are omitted: the sshd Feature reads them only at
-		// image-build time. SSHD_PORT isn't needed even with a swapped image:
-		// the 'sshd-port' postCreateCommand sets the port at container
-		// creation. Uncomment START_SSHD (and the sshd Feature above) only for
-		// a base image without sshd baked in.
-		// "SSHD_PORT": "${templateOption:sshdPort}", // not needed
+		// SSHD_PORT/START_SSHD: only with the sshd Feature above, which reads
+		// them at build time and defaults to port 2222.
+		// "SSHD_PORT": "2222",
 		// "START_SSHD": "true",
 		// set random password
 		// "NEW_PASSWORD": "random",
@@ -331,16 +327,16 @@
 		"revoke-vscode-sockets": "find /tmp -maxdepth 2 \\( -name 'vscode-ssh-auth-*.sock' -o -name 'vscode-remote-containers-ipc-*.sock' -o -name 'vscode-remote-containers-*.js' \\) -delete 2>/dev/null || true && echo '11-revoke-vscode-sockets' >> ~/devcontainer-post-create.txt",
 
 		// see https://github.com/microsoft/vscode/issues/324870
-		"authorized-keys": "cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys || true && echo '12-authorized-keys' >> ~/devcontainer-post-create.txt",
+		// "authorized-keys": "cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys || true && echo '12-authorized-keys' >> ~/devcontainer-post-create.txt",
 
 		// disable github telemetry
 		"github-cli-telemetry": "gh config set telemetry disabled || true && echo '13-github-cli-telemetry' >> ~/devcontainer-post-create.txt",
 
-		// The 'base' image bakes 'Port 2222' into sshd_config. Rewrite it to
-		// the 'sshdPort' port and restart sshd so 'forwardPorts' reaches it. A
+		// With the sshd Feature: rewrite 'Port' in sshd_config and restart sshd
+		// so 'forwardPorts' reaches it. Set p= to the port you forward. A
 		// container restart keeps the edit; a rebuild reruns this. No-op if the
 		// port is already set. Fails if sshd doesn't come up on that port.
-		"sshd-port": "p=${templateOption:sshdPort} f=/etc/ssh/sshd_config; case $p in ''|*[!0-9]*) exit 1;; esac; [ ! -f $f ] || grep -qx \"Port $p\" $f || { sudo sed -i \"s/^Port[[:space:]].*/Port $p/\" $f && grep -qx \"Port $p\" $f && sudo /etc/init.d/ssh restart >/dev/null && sleep 1 && sudo /etc/init.d/ssh status >/dev/null; } && echo '14-sshd-port' >> ~/devcontainer-post-create.txt",
+		// "sshd-port": "p=2222 f=/etc/ssh/sshd_config; case $p in ''|*[!0-9]*) exit 1;; esac; [ ! -f $f ] || grep -qx \"Port $p\" $f || { sudo sed -i \"s/^Port[[:space:]].*/Port $p/\" $f && grep -qx \"Port $p\" $f && sudo /etc/init.d/ssh restart >/dev/null && sleep 1 && sudo /etc/init.d/ssh status >/dev/null; } && echo '14-sshd-port' >> ~/devcontainer-post-create.txt",
 
 		// Disable the copilot-cli Feature's per-start online update check by
 		// removing its flag file. Runs in postCreate (which fully completes before
