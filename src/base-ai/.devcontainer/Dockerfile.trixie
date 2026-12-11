@@ -15,11 +15,13 @@ RUN apt-get update \
         bats-assert \
         bats-file \
         ca-certificates \
+        cloc \
         curl \
         exiftool \
         eza \
         fastfetch \
         fd-find \
+        file \
         fzf \
         git-delta \
         git-subrepo \

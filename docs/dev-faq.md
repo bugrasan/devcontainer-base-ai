@@ -89,6 +89,38 @@ The steps below were verified on 2026-11-27 with devcontainer CLI 0.91.0 and pod
    The build writes `.devcontainer/base/devcontainer-lock.json`; don't commit it.
    Free the storage with `pod.sh system reset -f`, or delete the storage folder.
 
+## How is the `:base` image updated?
+
+[publish-base-image.yml](../.github/workflows/publish-base-image.yml) builds and publishes the image:
+
+- Every Saturday at 06:54 UTC, without the build cache, so `apt-get upgrade` and every Feature and download fetch their latest versions
+- On a push to `main` that changes `.devcontainer/base/**` or the workflow, with the build cache
+- On a manual run, with the build cache
+
+It builds amd64 and arm64 natively, merges them into one multi-arch `latest` manifest, and runs [smoke-test.sh](../.devcontainer/base/smoke-test.sh) and `lsp-check.py` against the result on both architectures.
+The build isn't reproducible: most tools aren't version-pinned ([tech-debt.md](tech-debt.md#unpinned-downloads-todopin)).
+
+## What does this repo publish?
+
+| Artifact | Reference | Tags | Built by |
+|---|---|---|---|
+| `:base` image | `ghcr.io/bugrasan/devcontainer-base-ai/base` | `latest` (amd64 and arm64), `latest-linux-amd64`, `latest-linux-arm64`; `buildcache-*` tags are build cache only | [publish-base-image.yml](../.github/workflows/publish-base-image.yml) |
+| `base-ai` Template | `ghcr.io/bugrasan/devcontainer-base-ai/base-ai` | `latest`, `<major>`, `<major>.<minor>`, `<version>` | [publish-templates.yml](../.github/workflows/publish-templates.yml) |
+| Collection metadata | `ghcr.io/bugrasan/devcontainer-base-ai` | – | [publish-templates.yml](../.github/workflows/publish-templates.yml) |
+
+The Template workflow runs on a push to `main` that changes `src/**` or the workflow, and on a manual run.
+It also regenerates `src/base-ai/README.md` from `devcontainer-template.json` and `NOTES.md`, and commits it to `main`.
+Bump `version` in [devcontainer-template.json](../src/base-ai/devcontainer-template.json) to publish a new Template release.
+
+[.devcontainer/base/Dockerfile.trixie](../.devcontainer/base/Dockerfile.trixie) is not published: it builds a plain Docker image with the same CLI tools, but no Python, uv, Node, agents, or language servers.
+
+## One-time setup for publishing
+
+New GitHub Container Registry packages in a personal account start private.
+To allow anonymous pulls, make the `base` and `base-ai` packages public: package settings → **Danger Zone** → [**Change visibility**](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+The collection package is optional.
+You can't make a public package private again.
+
 ## How do I enable a deferred language server?
 
 jdtls (Java), terraform-ls, and LemMinx (XML) are available but commented out.

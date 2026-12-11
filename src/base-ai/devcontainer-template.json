@@ -1,22 +1,10 @@
 {
 	"id": "base-ai",
-	"version": "0.1.13",
+	"version": "0.1.14",
 	"name": "Base AI Dev Container",
-	"description": "One-size-fits-all Debian trixie dev container for AI/ML development: node, python, github-cli, copilot-cli, sshd, and a curated set of CLI tools (bat, eza, fzf, ripgrep, lazygit, jq, and more).",
+	"description": "Debian trixie dev container for coding with AI agents: Claude Code, Copilot CLI, language servers, node, python, uv, github-cli, and a curated set of CLI tools (bat, eza, fzf, ripgrep, lazygit, jq, and more).",
 	"documentationURL": "https://github.com/bugrasan/devcontainer-base-ai/tree/main/src/base-ai",
 	"licenseURL": "https://github.com/bugrasan/devcontainer-base-ai/blob/main/LICENSE",
-	"options": {
-		"sshdPort": {
-			"type": "string",
-			"description": "Port sshd listens on inside the container; VS Code forwards it to the host.",
-			"proposals": [
-				"2222",
-				"2223",
-				"22022"
-			],
-			"default": "2222"
-		}
-	},
 	"platforms": [
 		"Any"
 	]
