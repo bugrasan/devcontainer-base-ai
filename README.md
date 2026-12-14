@@ -28,6 +28,7 @@ Its defaults suit the maintainer's workflow; review them before you adopt it.
   - [Code intelligence](#code-intelligence)
   - [Runtimes and tools](#runtimes-and-tools)
   - [Where the Features come from](#where-the-features-come-from)
+- [The base-go image](#the-base-go-image)
 - [The base-ai Template](#the-base-ai-template)
 - [This repo's own dev container](#this-repos-own-dev-container)
 - [Related projects](#related-projects)
@@ -185,6 +186,23 @@ From the maintainer's companion repo [bugrasan/devcontainers-features](https://g
 The image references each published Feature by its major version only, such as `:1`.
 A new release in devcontainers-features reaches the image at its next update.
 The Feature options and the reasons behind them are in [.devcontainer/base/devcontainer.json](.devcontainer/base/devcontainer.json).
+
+## The `base-go` image
+
+`base-go` is the `:base` image plus Go, built on request only:
+
+```text
+ghcr.io/bugrasan/devcontainer-base-ai/base-go:latest
+```
+
+- Adds the latest Go, golangci-lint, and the Go tools, such as `gopls`, `dlv`, and `staticcheck`, from the official [Go Feature](https://github.com/devcontainers/features/tree/main/src/go)
+- Wires `gopls` for Claude Code and Copilot CLI
+- A repository admin starts each build by hand; it isn't rebuilt weekly
+- Each build replaces `:latest`, and the image is deleted about 14 days after its build
+- If the pull fails, no admin has built it in the last 14 days
+
+The Go Feature also sets `SYS_PTRACE` and `seccomp=unconfined` for the debugger.
+The devcontainer CLI and VS Code apply both to every container from this image; plain `docker run` doesn't.
 
 ## The `base-ai` Template
 

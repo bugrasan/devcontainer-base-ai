@@ -1,0 +1,178 @@
+name: "Publish :base-go Dev Container Image"
+
+# On request only: a repository admin starts it by hand (Actions → Run
+# workflow). No push or schedule trigger. Each run replaces :latest; the
+# image expires about 14 days after its build (cleanup-base-go-image.yml,
+# docs/arch-decisions.md D14).
+on:
+  workflow_dispatch: {}
+
+# Shared with cleanup-base-go-image.yml: never delete while publishing.
+concurrency:
+  group: ghcr-base-go
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/bugrasan/devcontainer-base-ai/base-go
+
+jobs:
+  # Anyone with write access can start a workflow_dispatch run; this job
+  # stops the run unless the person who started it (or re-ran it) is a
+  # repository admin. The default token can read collaborator permissions.
+  authorize:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require admin permission on the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: |
+          perm="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${ACTOR}/permission" --jq .permission)"
+          if [ "${perm}" != admin ]; then
+            echo "::error::${ACTOR} has '${perm}' permission; only repository admins may publish :base-go"
+            exit 1
+          fi
+          echo "${ACTOR} is a repository admin"
+
+  # Same native per-arch build as publish-base-image.yml, on top of the
+  # published :base image (.devcontainer/base-go/devcontainer.json).
+  # Always --no-cache: each run picks up the current :base and the latest
+  # Go, and gets new digests, so the cleanup can date the image by its
+  # :latest version. No build cache tags are kept for this image.
+  build:
+    needs: authorize
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            platform: linux/amd64
+            tagSuffix: latest-linux-amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            tagSuffix: latest-linux-arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install devcontainer CLI
+        run: npm install -g @devcontainers/cli
+
+      - name: Build and push base-go image (direct registry export)
+        run: |
+          devcontainer build \
+            --workspace-folder . \
+            --config .devcontainer/base-go/devcontainer.json \
+            --image-name "${IMAGE}:${{ matrix.tagSuffix }}" \
+            --platform ${{ matrix.platform }} \
+            --push true \
+            --no-cache
+
+  # Moves :latest to the new multi-arch manifest.
+  manifest:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Merge platform images into multi-arch manifest
+        run: |
+          docker buildx imagetools create -t "${IMAGE}:latest" \
+            "${IMAGE}:latest-linux-amd64" \
+            "${IMAGE}:latest-linux-arm64"
+
+  # Minimal check: Go and gopls run, and both agents have gopls configured.
+  smoke-test:
+    needs: manifest
+    strategy:
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    runs-on: ${{ matrix.platform == 'linux/amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    permissions:
+      packages: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull image and verify Go tools
+        run: |
+          docker pull "${IMAGE}:latest"
+          docker run --rm \
+            -v "$PWD/.devcontainer/base-go/smoke-test.sh:/tmp/smoke/smoke-test.sh:ro" \
+            "${IMAGE}:latest" bash /tmp/smoke/smoke-test.sh
+
+  # Deletes the versions of earlier builds that no tag references any more.
+  # A package this run created starts private, and the API can't change
+  # visibility; GitHub documents the package endpoints for public packages
+  # only. So a package that isn't public gets a warning instead: it has no
+  # earlier builds to delete, and anonymous pulls need it public
+  # (docs/dev-faq.md).
+  prune:
+    needs: smoke-test
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check package visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          visibility="$(gh api "users/bugrasan/packages/container/devcontainer-base-ai%2Fbase-go" --jq .visibility 2>/dev/null || echo "not visible to the API")"
+          echo "value=${visibility}" >> "${GITHUB_OUTPUT}"
+          if [ "${visibility}" != public ]; then
+            echo "::warning:::base-go is ${visibility}; make the package public in its settings, or the weekly cleanup can't expire it"
+          fi
+
+      - name: Log in to GitHub Container Registry
+        if: steps.visibility.outputs.value == 'public'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        if: steps.visibility.outputs.value == 'public'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Delete unreferenced versions
+        if: steps.visibility.outputs.value == 'public'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/cleanup-base-go.sh
