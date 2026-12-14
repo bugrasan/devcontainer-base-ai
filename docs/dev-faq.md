@@ -105,12 +105,12 @@ The build isn't reproducible: most tools aren't version-pinned ([tech-debt.md](t
 [publish-base-go-image.yml](../.github/workflows/publish-base-go-image.yml) builds the image on request only:
 
 1. Go to **Actions** → **Publish :base-go Dev Container Image** → **Run workflow**
-2. The first job stops the run unless the person who started or re-ran it has admin permission on the repository
+2. Each job that writes packages first stops unless the person who started or re-ran it has admin permission on the repository
 3. It builds [.devcontainer/base-go/devcontainer.json](../.devcontainer/base-go/devcontainer.json) on top of the published `:base` image, without the build cache, for amd64 and arm64
 4. It moves `:latest` to the new multi-arch manifest and runs the minimal [smoke-test.sh](../.devcontainer/base-go/smoke-test.sh) on both architectures
 5. It deletes the versions of earlier builds that no tag references any more
 
-[cleanup-base-go-image.yml](../.github/workflows/cleanup-base-go-image.yml) runs with the weekly `:base` rebuild, every Saturday at 06:54 UTC, and on a manual run.
+[cleanup-base-go-image.yml](../.github/workflows/cleanup-base-go-image.yml) runs with the weekly `:base` rebuild, every Saturday at 06:54 UTC, again at 12:54 UTC as a retry, and on a manual run.
 It runs [cleanup-base-go.sh](../.github/scripts/cleanup-base-go.sh):
 
 - If `:latest` is 7 days old or older, it deletes the whole `base-go` package
@@ -126,7 +126,7 @@ To test the cleanup logic, run `python3 .github/scripts/test_cleanup_base_go.py`
 | Artifact | Reference | Tags | Built by |
 |---|---|---|---|
 | `:base` image | `ghcr.io/bugrasan/devcontainer-base-ai/base` | `latest` (amd64 and arm64), `latest-linux-amd64`, `latest-linux-arm64`; `buildcache-*` tags are build cache only | [publish-base-image.yml](../.github/workflows/publish-base-image.yml) |
-| `:base-go` image | `ghcr.io/bugrasan/devcontainer-base-ai/base-go` | `latest` (amd64 and arm64), `latest-linux-amd64`, `latest-linux-arm64`; exists only for about 14 days after a build | [publish-base-go-image.yml](../.github/workflows/publish-base-go-image.yml) |
+| `:base-go` image | `ghcr.io/bugrasan/devcontainer-base-ai/base-go` | `latest` (amd64 and arm64), `latest-linux-amd64`, `latest-linux-arm64`; exists only for 7 to 14 days after a build | [publish-base-go-image.yml](../.github/workflows/publish-base-go-image.yml) |
 | `base-ai` Template | `ghcr.io/bugrasan/devcontainer-base-ai/base-ai` | `latest`, `<major>`, `<major>.<minor>`, `<version>` | [publish-templates.yml](../.github/workflows/publish-templates.yml) |
 | Collection metadata | `ghcr.io/bugrasan/devcontainer-base-ai` | – | [publish-templates.yml](../.github/workflows/publish-templates.yml) |
 

@@ -2,7 +2,7 @@
 // It exists solely so that `.github/workflows/publish-base-go-image.yml` can
 // build and publish, on request only, the :base image plus Go to:
 //   ghcr.io/bugrasan/devcontainer-base-ai/base-go:latest
-// The image expires after about 14 days; see docs/arch-decisions.md, D14.
+// The image is deleted 7 to 14 days after its build; see docs/arch-decisions.md, D14.
 {
 	"name": "devcontainer-base-ai base-go image",
 
@@ -18,7 +18,7 @@
 		// image metadata; tools that read it apply both to every container.
 		"ghcr.io/devcontainers/features/go:1": {},
 
-		// Local Feature (./features/go-lsp) - wires gopls for both agents:
+		// Local Feature (./features/go-lsp) – wires gopls for both agents:
 		// Claude Code gets gopls-lsp@claude-plugins-official, Copilot CLI a
 		// "gopls" entry in ~/.copilot/lsp-config.json. installsAfter go.
 		"./features/go-lsp": {}

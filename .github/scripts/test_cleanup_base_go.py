@@ -29,7 +29,10 @@ jq -c '.[]' "$STUB/versions.json"
 DOCKER = """\
 #!/bin/bash
 ref="${@: -1}"
-if [ -f "$STUB/registry-has-latest" ] && [ "$ref" = "${ref%@*}" ]; then exit 0; fi
+if [ "$ref" = "${ref%@*}" ]; then
+  [ -f "$STUB/registry-has-latest" ] && exit 0
+  [ -f "$STUB/registry-down" ] && { echo "connection refused" >&2; exit 1; }
+fi
 f="$STUB/manifests/${ref#*@}.json"
 [ -f "$f" ] || { echo "not found: $ref" >&2; exit 1; }
 cat "$f"
@@ -88,6 +91,14 @@ class CleanupTest(unittest.TestCase):
         # API says 404 but the registry still serves :latest.
         (self.stub / "404").touch()
         (self.stub / "registry-has-latest").touch()
+        result = self.run_script()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.deletes(), [])
+
+    def test_registry_error_on_hidden_check_fails(self):
+        # API says 404 and the registry check fails for another reason.
+        (self.stub / "404").touch()
+        (self.stub / "registry-down").touch()
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.deletes(), [])

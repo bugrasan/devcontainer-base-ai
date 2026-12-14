@@ -2,7 +2,7 @@ name: "Publish :base-go Dev Container Image"
 
 # On request only: a repository admin starts it by hand (Actions → Run
 # workflow). No push or schedule trigger. Each run replaces :latest; the
-# image expires about 14 days after its build (cleanup-base-go-image.yml,
+# image is deleted 7 to 14 days after its build (cleanup-base-go-image.yml,
 # docs/arch-decisions.md D14).
 on:
   workflow_dispatch: {}
@@ -16,32 +16,12 @@ env:
   IMAGE: ghcr.io/bugrasan/devcontainer-base-ai/base-go
 
 jobs:
-  # Anyone with write access can start a workflow_dispatch run; this job
-  # stops the run unless the person who started it (or re-ran it) is a
-  # repository admin. The default token can read collaborator permissions.
-  authorize:
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Require admin permission on the repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACTOR: ${{ github.triggering_actor }}
-        run: |
-          perm="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${ACTOR}/permission" --jq .permission)"
-          if [ "${perm}" != admin ]; then
-            echo "::error::${ACTOR} has '${perm}' permission; only repository admins may publish :base-go"
-            exit 1
-          fi
-          echo "${ACTOR} is a repository admin"
-
   # Same native per-arch build as publish-base-image.yml, on top of the
   # published :base image (.devcontainer/base-go/devcontainer.json).
   # Always --no-cache: each run picks up the current :base and the latest
   # Go, and gets new digests, so the cleanup can date the image by its
   # :latest version. No build cache tags are kept for this image.
   build:
-    needs: authorize
     strategy:
       fail-fast: false
       matrix:
@@ -58,6 +38,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+
+      # Re-checked in every job that writes packages: re-running one job
+      # skips the jobs it needs, so a single gate job could be bypassed.
+      - name: Require admin permission on the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: bash .github/scripts/require-admin.sh
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -90,6 +78,15 @@ jobs:
       packages: write
       contents: read
     steps:
+      - uses: actions/checkout@v7
+
+      # Re-checked in every job that writes packages: re-running one job
+      # skips the jobs it needs, so a single gate job could be bypassed.
+      - name: Require admin permission on the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: bash .github/scripts/require-admin.sh
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
         with:
@@ -134,11 +131,8 @@ jobs:
             "${IMAGE}:latest" bash /tmp/smoke/smoke-test.sh
 
   # Deletes the versions of earlier builds that no tag references any more.
-  # A package this run created starts private, and the API can't change
-  # visibility; GitHub documents the package endpoints for public packages
-  # only. So a package that isn't public gets a warning instead: it has no
-  # earlier builds to delete, and anonymous pulls need it public
-  # (docs/dev-faq.md).
+  # A new package starts private, and GitHub documents its endpoints for
+  # public packages only: then warn and skip, as there is nothing to prune.
   prune:
     needs: smoke-test
     runs-on: ubuntu-latest
@@ -147,6 +141,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+
+      # Re-checked in every job that writes packages: re-running one job
+      # skips the jobs it needs, so a single gate job could be bypassed.
+      - name: Require admin permission on the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: bash .github/scripts/require-admin.sh
 
       - name: Check package visibility
         id: visibility

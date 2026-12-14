@@ -1,10 +1,8 @@
 #!/bin/bash
-# Expire or prune the on-request :base-go image in GHCR (D14).
-# - expire: when :latest is MAX_AGE_DAYS old or older, delete the whole
-#   package, every tag and version in one call
-# - prune: otherwise delete every version no current tag references, such
-#   as the manifests a rebuild left behind when it moved :latest
-# Needs gh and docker buildx, logged in with packages: write.
+# Expire or prune the on-request :base-go image in GHCR (D14): when :latest
+# is MAX_AGE_DAYS old or older, delete the whole package in one call;
+# otherwise delete each version no current tag references, such as those a
+# rebuild left behind. Needs gh and docker buildx with packages: write.
 set -euo pipefail
 
 OWNER="${OWNER:-bugrasan}"
@@ -16,14 +14,18 @@ API="users/${OWNER}/packages/container/${PACKAGE//\//%2F}"
 
 # All versions as one JSON array; a missing package is not an error.
 # The API answers 404 for a package it can't see, too: then the registry
-# must not have the image either, or the cleanup would skip silently.
+# must report :latest as not found, or the cleanup would skip silently.
 err="$(mktemp)"
 trap 'rm -f "${err}"' EXIT
 if ! versions="$(gh api --paginate "${API}/versions?per_page=100" \
     --jq '.[]' 2>"${err}" | jq -s .)"; then
     if grep -q 'HTTP 404' "${err}"; then
-        if docker buildx imagetools inspect "${IMAGE}:latest" >/dev/null 2>&1; then
+        if docker buildx imagetools inspect "${IMAGE}:latest" >/dev/null 2>"${err}"; then
             echo "::error::${IMAGE}:latest exists, but the API can't see the package; make it public, or grant this repository admin access to it" >&2
+            exit 1
+        fi
+        if ! grep -qiE 'not found|MANIFEST_UNKNOWN|NAME_UNKNOWN' "${err}"; then
+            cat "${err}" >&2
             exit 1
         fi
         echo "No package ${PACKAGE}; nothing to do."

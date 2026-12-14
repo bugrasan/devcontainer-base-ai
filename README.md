@@ -198,8 +198,8 @@ ghcr.io/bugrasan/devcontainer-base-ai/base-go:latest
 - Adds the latest Go, golangci-lint, and the Go tools, such as `gopls`, `dlv`, and `staticcheck`, from the official [Go Feature](https://github.com/devcontainers/features/tree/main/src/go)
 - Wires `gopls` for Claude Code and Copilot CLI
 - A repository admin starts each build by hand; it isn't rebuilt weekly
-- Each build replaces `:latest`, and the image is deleted about 14 days after its build
-- If the pull fails, no admin has built it in the last 14 days
+- Each build replaces `:latest`, and the image is deleted 7 to 14 days after its build
+- If the pull fails, no admin has built it in the last 7 days, or the package recreated by the last build isn't public yet
 
 The Go Feature also sets `SYS_PTRACE` and `seccomp=unconfined` for the debugger.
 The devcontainer CLI and VS Code apply both to every container from this image; plain `docker run` doesn't.
