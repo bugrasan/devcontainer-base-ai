@@ -32,6 +32,9 @@ ref="${@: -1}"
 if [ "$ref" = "${ref%@*}" ]; then
   [ -f "$STUB/registry-has-latest" ] && exit 0
   [ -f "$STUB/registry-down" ] && { echo "connection refused" >&2; exit 1; }
+  # GHCR's answer for a missing package (checked 2026-12-14).
+  echo "ERROR: failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://ghcr.io/token: 403 Forbidden" >&2
+  exit 1
 fi
 f="$STUB/manifests/${ref#*@}.json"
 [ -f "$f" ] || { echo "not found: $ref" >&2; exit 1; }

@@ -14,7 +14,8 @@ API="users/${OWNER}/packages/container/${PACKAGE//\//%2F}"
 
 # All versions as one JSON array; a missing package is not an error.
 # The API answers 404 for a package it can't see, too: then the registry
-# must report :latest as not found, or the cleanup would skip silently.
+# must not serve :latest either. GHCR answers 403 for a missing package;
+# the build pushes with this token, so "denied" means absent, too.
 err="$(mktemp)"
 trap 'rm -f "${err}"' EXIT
 if ! versions="$(gh api --paginate "${API}/versions?per_page=100" \
@@ -24,11 +25,11 @@ if ! versions="$(gh api --paginate "${API}/versions?per_page=100" \
             echo "::error::${IMAGE}:latest exists, but the API can't see the package; make it public, or grant this repository admin access to it" >&2
             exit 1
         fi
-        if ! grep -qiE 'not found|MANIFEST_UNKNOWN|NAME_UNKNOWN' "${err}"; then
+        if ! grep -qiE 'not found|MANIFEST_UNKNOWN|NAME_UNKNOWN|denied|403 Forbidden|unauthorized' "${err}"; then
             cat "${err}" >&2
             exit 1
         fi
-        echo "No package ${PACKAGE}; nothing to do."
+        echo "::notice::No package ${PACKAGE}; nothing to do."
         exit 0
     fi
     cat "${err}" >&2
