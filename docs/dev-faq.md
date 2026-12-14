@@ -100,11 +100,33 @@ The steps below were verified on 2026-11-27 with devcontainer CLI 0.91.0 and pod
 It builds amd64 and arm64 natively, merges them into one multi-arch `latest` manifest, and runs [smoke-test.sh](../.devcontainer/base/smoke-test.sh) and `lsp-check.py` against the result on both architectures.
 The build isn't reproducible: most tools aren't version-pinned ([tech-debt.md](tech-debt.md#unpinned-downloads-todopin)).
 
+## How is the `:base-go` image built and cleaned up?
+
+[publish-base-go-image.yml](../.github/workflows/publish-base-go-image.yml) builds the image on request only:
+
+1. Go to **Actions** → **Publish :base-go Dev Container Image** → **Run workflow**
+2. Each job that writes packages first stops unless the person who started or re-ran it has admin permission on the repository
+3. It builds [.devcontainer/base-go/devcontainer.json](../.devcontainer/base-go/devcontainer.json) on top of the published `:base` image, without the build cache, for amd64 and arm64
+4. It moves `:latest` to the new multi-arch manifest and runs the minimal [smoke-test.sh](../.devcontainer/base-go/smoke-test.sh) on both architectures
+5. It deletes the versions of earlier builds that no tag references any more
+
+[cleanup-base-go-image.yml](../.github/workflows/cleanup-base-go-image.yml) runs with the weekly `:base` rebuild, every Saturday at 06:54 UTC, again at 12:54 UTC as a retry, and on a manual run.
+It runs [cleanup-base-go.sh](../.github/scripts/cleanup-base-go.sh):
+
+- If `:latest` is 7 days old or older, it deletes the whole `base-go` package
+- Otherwise it deletes only the versions no tag references
+
+So an image lives between 7 and 14 days, plus any delay in the scheduled run's start.
+After a deletion, the next build creates a new package, which starts private; see [One-time setup for publishing](#one-time-setup-for-publishing).
+Both workflows share one concurrency group, so a cleanup never runs during a build.
+To test the cleanup logic, run `python3 .github/scripts/test_cleanup_base_go.py`.
+
 ## What does this repo publish?
 
 | Artifact | Reference | Tags | Built by |
 |---|---|---|---|
 | `:base` image | `ghcr.io/bugrasan/devcontainer-base-ai/base` | `latest` (amd64 and arm64), `latest-linux-amd64`, `latest-linux-arm64`; `buildcache-*` tags are build cache only | [publish-base-image.yml](../.github/workflows/publish-base-image.yml) |
+| `:base-go` image | `ghcr.io/bugrasan/devcontainer-base-ai/base-go` | `latest` (amd64 and arm64), `latest-linux-amd64`, `latest-linux-arm64`; exists only for 7 to 14 days after a build | [publish-base-go-image.yml](../.github/workflows/publish-base-go-image.yml) |
 | `base-ai` Template | `ghcr.io/bugrasan/devcontainer-base-ai/base-ai` | `latest`, `<major>`, `<major>.<minor>`, `<version>` | [publish-templates.yml](../.github/workflows/publish-templates.yml) |
 | Collection metadata | `ghcr.io/bugrasan/devcontainer-base-ai` | – | [publish-templates.yml](../.github/workflows/publish-templates.yml) |
 
@@ -119,6 +141,9 @@ Bump `version` in [devcontainer-template.json](../src/base-ai/devcontainer-templ
 New GitHub Container Registry packages in a personal account start private.
 To allow anonymous pulls, make the `base` and `base-ai` packages public: package settings → **Danger Zone** → [**Change visibility**](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
 The collection package is optional.
+`base-go` needs this step after every build that creates the package anew, that is, the first build after a cleanup deleted it.
+The API can't change a package's visibility.
+The build warns when the package isn't public, and the weekly cleanup fails until it is: GitHub documents the package endpoints for public packages only.
 You can't make a public package private again.
 
 ## How do I enable a deferred language server?

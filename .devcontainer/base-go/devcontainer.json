@@ -1,0 +1,26 @@
+// This devcontainer is not meant to be opened directly in VS Code.
+// It exists solely so that `.github/workflows/publish-base-go-image.yml` can
+// build and publish, on request only, the :base image plus Go to:
+//   ghcr.io/bugrasan/devcontainer-base-ai/base-go:latest
+// The image is deleted 7 to 14 days after its build; see docs/arch-decisions.md, D14.
+{
+	"name": "devcontainer-base-ai base-go image",
+
+	// Layered on the published :base image, so base-go always matches the
+	// :base of its build day. Its metadata (init, remoteUser) is inherited.
+	"image": "ghcr.io/bugrasan/devcontainer-base-ai/base:latest",
+
+	"features": {
+		// https://github.com/devcontainers/features/tree/main/src/go
+		// Defaults kept: the latest Go, the latest golangci-lint, and the Go
+		// tools (gopls, dlv, staticcheck, and more) in /go/bin. The Feature
+		// also adds capAdd SYS_PTRACE and seccomp=unconfined (for dlv) to the
+		// image metadata; tools that read it apply both to every container.
+		"ghcr.io/devcontainers/features/go:1": {},
+
+		// Local Feature (./features/go-lsp) – wires gopls for both agents:
+		// Claude Code gets gopls-lsp@claude-plugins-official, Copilot CLI a
+		// "gopls" entry in ~/.copilot/lsp-config.json. installsAfter go.
+		"./features/go-lsp": {}
+	}
+}

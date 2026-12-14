@@ -1,0 +1,12 @@
+{
+    // https://containers.dev/implementors/features/
+    "name": "go-lsp",
+    "id": "go-lsp",
+    "version": "1.0.0",
+    "description": "Wires gopls for the agents of the base image: installs gopls-lsp@claude-plugins-official for Claude Code at user scope and adds a 'gopls' server to ~/.copilot/lsp-config.json for the GitHub Copilot CLI. gopls itself comes from the go Feature.",
+    "options": {},
+    // gopls comes from the go Feature; claude and copilot are in the base image.
+    "installsAfter": [
+        "ghcr.io/devcontainers/features/go"
+    ]
+}
